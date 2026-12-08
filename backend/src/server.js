@@ -1,23 +1,11 @@
 const path = require("path");
-const express = require("express");
-const cors = require("cors");
-const connectDB = require("./config/db");
 
 require("dotenv").config({
-    path: path.resolve(__dirname, "../../.env"),
+  path: path.resolve(__dirname, "../../.env"),
 });
 
-const app = express();
-
-app.use(cors());
-app.use(express.json());
-
-app.get("/api/health", (req, res) => {
-    res.status(200).json({
-        success: true,
-        message: "GeoAssist API is running",
-    });
-});
+const app = require("./app");
+const connectDB = require("./config/db");
 
 const PORT = process.env.PORT || 5000;
 
