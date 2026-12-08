@@ -2,7 +2,6 @@ const path = require("path");
 const express = require("express");
 const cors = require("cors");
 const connectDB = require("./config/db");
-const { log } = require("console");
 
 require("dotenv").config({
     path: path.resolve(__dirname, "../../.env"),
@@ -31,6 +30,3 @@ const startServer = async () => {
 };
 
 startServer();
-
-
-
