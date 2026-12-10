@@ -50,3 +50,7 @@ export function createInterventionApi(token, intervention) {
     body: intervention,
   });
 }
+
+export function getMyInterventionsApi(token) {
+  return apiRequest("/interventions", { token });
+}
