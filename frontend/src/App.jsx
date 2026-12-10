@@ -1,15 +1,14 @@
 import { useState } from "react";
-
 import LoginForm from "./features/auth/LoginForm";
 import ClientDashboard from "./features/client/ClientDashboard";
 import InterventionForm from "./features/interventions/InterventionForm";
-
+import InterventionList from "./features/interventions/InterventionList";
 import {
   loginApi,
   getMySitesApi,
   createInterventionApi,
+  getMyInterventionsApi,
 } from "./services/api";
-
 import "./App.css";
 
 function App() {
@@ -20,9 +19,12 @@ function App() {
   const [sitesLoading, setSitesLoading] = useState(false);
   const [sitesError, setSitesError] = useState("");
 
+  const [interventions, setInterventions] = useState([]);
+  const [interventionsLoading, setInterventionsLoading] = useState(false);
+  const [interventionsError, setInterventionsError] = useState("");
+
   const [loginLoading, setLoginLoading] = useState(false);
   const [loginError, setLoginError] = useState("");
-
   const [interventionLoading, setInterventionLoading] = useState(false);
   const [interventionError, setInterventionError] = useState("");
   const [success, setSuccess] = useState("");
@@ -41,6 +43,20 @@ function App() {
     }
   }
 
+  async function loadInterventions(accessToken) {
+    setInterventionsLoading(true);
+    setInterventionsError("");
+
+    try {
+      const response = await getMyInterventionsApi(accessToken);
+      setInterventions(response.data.interventions);
+    } catch (error) {
+      setInterventionsError(error.message);
+    } finally {
+      setInterventionsLoading(false);
+    }
+  }
+
   async function handleLogin(credentials) {
     setLoginLoading(true);
     setLoginError("");
@@ -52,7 +68,10 @@ function App() {
       setToken(accessToken);
       setUser(loggedUser);
 
-      await loadSites(accessToken);
+      await Promise.all([
+        loadSites(accessToken),
+        loadInterventions(accessToken),
+      ]);
     } catch (error) {
       setLoginError(error.message);
     } finally {
@@ -67,8 +86,9 @@ function App() {
 
     try {
       const response = await createInterventionApi(token, intervention);
-
       setSuccess(response.message || "Signalement envoyé avec succès.");
+
+      await loadInterventions(token);
     } catch (error) {
       setInterventionError(error.message);
     } finally {
@@ -80,7 +100,9 @@ function App() {
     setToken(null);
     setUser(null);
     setSites([]);
+    setInterventions([]);
     setSitesError("");
+    setInterventionsError("");
     setInterventionError("");
     setSuccess("");
   }
@@ -119,6 +141,27 @@ function App() {
           success={success}
         />
       )}
+
+      <section>
+
+        {interventionsLoading && <p>Chargement des signalements...</p>}
+
+        {interventionsError && (
+          <div className="error-message" role="alert">
+            <p>{interventionsError}</p>
+            <button
+              type="button"
+              onClick={() => loadInterventions(token)}
+            >
+              Réessayer
+            </button>
+          </div>
+        )}
+
+        {!interventionsLoading && !interventionsError && (
+          <InterventionList interventions={interventions} />
+        )}
+      </section>
     </ClientDashboard>
   );
 }
