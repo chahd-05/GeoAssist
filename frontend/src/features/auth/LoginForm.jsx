@@ -21,7 +21,7 @@ function LoginForm({ onSubmit, loading, error }) {
   return (
     <section className="auth-card">
       <h1>GeoAssist</h1>
-      <p>Connectez-vous à votre espace client.</p>
+      <p>Connectez-vous à votre espace GeoAssist.</p>
 
       <form onSubmit={handleSubmit}>
         <label htmlFor="email">Adresse e-mail</label>
