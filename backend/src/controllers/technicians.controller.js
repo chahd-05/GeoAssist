@@ -186,8 +186,143 @@ const getNearbyInterventions = async (req, res, next) => {
     }
 };
 
+const assignIntervention = async (req, res, next) => {
+    try {
+        const { interventionId } = req.params;
+        const { radiusKm } = req.body || {};
+
+        if (!/^[0-9a-fA-F]{24}$/.test(interventionId || "")) {
+            return res.status(400).json({
+                success: false,
+                message: "A valid interventionId is required.",
+            });
+        }
+
+        if (
+            typeof radiusKm !== "number" ||
+            !Number.isFinite(radiusKm) ||
+            radiusKm < 0.1 ||
+            radiusKm > 50
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "radiusKm must be a number between 0.1 and 50.",
+            });
+        }
+
+        // Revalidate technician account and role.
+        if (
+            req.user.isActive !== true ||
+            req.user.role !== "TECHNICIEN"
+        ) {
+            return res.status(403).json({
+                success: false,
+                message: "Only active technicians can accept interventions.",
+            });
+        }
+
+        // Revalidate availability and position.
+        if (req.user.availability !== true) {
+            return res.status(409).json({
+                success: false,
+                message: "You must be available to accept an intervention.",
+            });
+        }
+
+        if (
+            !isValidGeoPoint(req.user.location) ||
+            !req.user.positionUpdatedAt ||
+            !Number.isFinite(new Date(req.user.positionUpdatedAt).getTime())
+        ) {
+            return res.status(409).json({
+                success: false,
+                message: "Update your position before accepting an intervention.",
+            });
+        }
+
+        // Check whether the technician already has an active mission.
+        const activeMission = await Intervention.exists({
+            technicianId: req.user._id,
+            status: { $in: ["AFFECTEE", "EN_COURS"] },
+        });
+
+        if (activeMission) {
+            return res.status(409).json({
+                success: false,
+                message: "You already have an active mission.",
+            });
+        }
+
+        // Atomically claim an open intervention within the requested radius.
+        const intervention = await Intervention.findOneAndUpdate(
+            {
+                _id: interventionId,
+                status: "A_PRENDRE_EN_CHARGE",
+                location: {
+                    $near: {
+                        $geometry: req.user.location,
+                        $maxDistance: radiusKm * 1000,
+                    },
+                },
+            },
+            {
+                $set: {
+                    technicianId: req.user._id,
+                    activeTechnicianId: req.user._id,
+                    status: "AFFECTEE",
+                },
+                $push: {
+                    statusHistory: {
+                        status: "AFFECTEE",
+                        actorId: req.user._id,
+                        createdAt: new Date(),
+                    },
+                },
+            },
+            {
+                new: true,
+                runValidators: true,
+            }
+        );
+
+        if (!intervention) {
+            const exists = await Intervention.exists({
+                _id: interventionId,
+            });
+
+            if (!exists) {
+                return res.status(404).json({
+                    success: false,
+                    message: "Intervention not found.",
+                });
+            }
+
+            return res.status(409).json({
+                success: false,
+                message: "Intervention is no longer available or is outside your radius.",
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: "Intervention assigned successfully.",
+            data: { intervention },
+        });
+    } catch (error) {
+        if (error.code === 11000) {
+            return res.status(409).json({
+                success: false,
+                message: "You already have an active mission.",
+            });
+        }
+
+        next(error);
+    }
+};
+
 module.exports = {
     updateMyPosition,
     updateMyAvailability,
     getNearbyInterventions,
+    assignIntervention,
 };
