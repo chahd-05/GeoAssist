@@ -1,6 +1,7 @@
 import { useState } from "react";
 import LoginForm from "./features/auth/LoginForm";
 import ClientDashboard from "./features/client/ClientDashboard";
+import TechnicianDashboard from "./features/technician/TechnicianDashboard";
 import InterventionForm from "./features/interventions/InterventionForm";
 import InterventionList from "./features/interventions/InterventionList";
 import {
@@ -63,15 +64,20 @@ function App() {
 
     try {
       const response = await loginApi(credentials);
-      const { token: accessToken, user: loggedUser } = response.data;
+      const {
+        token: accessToken,
+        user: loggedUser,
+      } = response.data;
 
       setToken(accessToken);
       setUser(loggedUser);
 
-      await Promise.all([
-        loadSites(accessToken),
-        loadInterventions(accessToken),
-      ]);
+      if (loggedUser.role === "CLIENT") {
+        await Promise.all([
+          loadSites(accessToken),
+          loadInterventions(accessToken),
+        ]);
+      }
     } catch (error) {
       setLoginError(error.message);
     } finally {
@@ -105,6 +111,7 @@ function App() {
     setInterventionsError("");
     setInterventionError("");
     setSuccess("");
+    setLoginError("");
   }
 
   if (!user) {
@@ -116,6 +123,16 @@ function App() {
           error={loginError}
         />
       </main>
+    );
+  }
+
+  if (user.role === "TECHNICIEN") {
+    return (
+      <TechnicianDashboard
+        user={user}
+        token={token}
+        onLogout={handleLogout}
+      />
     );
   }
 
@@ -143,7 +160,6 @@ function App() {
       )}
 
       <section>
-
         {interventionsLoading && <p>Chargement des signalements...</p>}
 
         {interventionsError && (
