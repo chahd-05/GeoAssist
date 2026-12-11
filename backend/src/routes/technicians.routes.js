@@ -4,6 +4,7 @@ const {
     updateMyPosition,
     updateMyAvailability,
     getNearbyInterventions,
+    assignIntervention,
 } = require("../controllers/technicians.controller");
 
 const authenticate = require("../middleware/auth.middleware");
@@ -30,6 +31,13 @@ router.patch(
     authenticate,
     authorizeRoles("TECHNICIEN"),
     updateMyAvailability
+);
+
+router.post(
+    "/me/interventions/:interventionId/assign",
+    authenticate,
+    authorizeRoles("TECHNICIEN"),
+    assignIntervention
 );
 
 module.exports = router;
