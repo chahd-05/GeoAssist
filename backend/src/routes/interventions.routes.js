@@ -3,6 +3,8 @@ const express = require("express");
 const {
     createIntervention,
     getMyInterventions,
+    startIntervention,
+    completeIntervention,
 } = require("../controllers/interventions.controller");
 
 const authenticate = require("../middleware/auth.middleware");
@@ -22,6 +24,20 @@ router.post(
     authenticate,
     authorizeRoles("CLIENT"),
     createIntervention
+);
+
+router.patch(
+    "/:interventionId/start",
+    authenticate,
+    authorizeRoles("TECHNICIEN"),
+    startIntervention
+);
+
+router.patch(
+    "/:interventionId/complete",
+    authenticate,
+    authorizeRoles("TECHNICIEN"),
+    completeIntervention
 );
 
 module.exports = router;
