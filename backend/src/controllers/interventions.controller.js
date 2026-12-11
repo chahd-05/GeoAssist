@@ -59,17 +59,13 @@ const createIntervention = async (req, res, next) => {
         const intervention = await Intervention.create({
             title: title.trim(),
             description: description.trim(),
-
             clientId: req.user._id,
-
             siteId: site._id,
             secteurId: site.secteurId,
-
             location: {
                 type: site.location.type,
                 coordinates: [...site.location.coordinates],
             },
-
             status: "A_PRENDRE_EN_CHARGE",
             statusHistory: [
                 {
@@ -115,7 +111,121 @@ const getMyInterventions = async (req, res, next) => {
     }
 };
 
+const transitionIntervention = async (
+    req,
+    res,
+    next,
+    expectedStatus,
+    nextStatus,
+    isCompletion = false
+) => {
+    try {
+        const { interventionId } = req.params;
+
+        if (!/^[0-9a-fA-F]{24}$/.test(interventionId || "")) {
+            return res.status(400).json({
+                success: false,
+                message: "A valid interventionId is required.",
+            });
+        }
+
+        const existing = await Intervention.findById(interventionId)
+            .select("technicianId status");
+
+        if (!existing) {
+            return res.status(404).json({
+                success: false,
+                message: "Intervention not found.",
+            });
+        }
+
+        if (
+            !existing.technicianId ||
+            existing.technicianId.toString() !== req.user._id.toString()
+        ) {
+            return res.status(403).json({
+                success: false,
+                message: "You are not assigned to this intervention.",
+            });
+        }
+
+        if (existing.status !== expectedStatus) {
+            return res.status(409).json({
+                success: false,
+                message: `Invalid transition from ${existing.status} to ${nextStatus}.`,
+            });
+        }
+
+        const now = new Date();
+
+        const update = {
+            $set: { status: nextStatus },
+            $push: {
+                statusHistory: {
+                    status: nextStatus,
+                    actorId: req.user._id,
+                    createdAt: now,
+                },
+            },
+        };
+
+        if (isCompletion) {
+            update.$set.closedAt = now;
+            update.$unset = { activeTechnicianId: 1 };
+        }
+
+        const intervention = await Intervention.findOneAndUpdate(
+            {
+                _id: interventionId,
+                technicianId: req.user._id,
+                status: expectedStatus,
+            },
+            update,
+            {
+                new: true,
+                runValidators: true,
+            }
+        );
+
+        if (!intervention) {
+            return res.status(409).json({
+                success: false,
+                message: "Intervention status changed. Please refresh and try again.",
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: `Intervention ${nextStatus.toLowerCase()} successfully.`,
+            data: { intervention },
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+const startIntervention = (req, res, next) =>
+    transitionIntervention(
+        req,
+        res,
+        next,
+        "AFFECTEE",
+        "EN_COURS"
+    );
+
+const completeIntervention = (req, res, next) =>
+    transitionIntervention(
+        req,
+        res,
+        next,
+        "EN_COURS",
+        "TERMINEE",
+        true
+    );
+
 module.exports = {
     createIntervention,
     getMyInterventions,
+    startIntervention,
+    completeIntervention,
 };
