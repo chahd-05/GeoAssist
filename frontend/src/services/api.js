@@ -54,3 +54,18 @@ export function createInterventionApi(token, intervention) {
 export function getMyInterventionsApi(token) {
   return apiRequest("/interventions", { token });
 }
+
+export function updateMyPositionApi(token, location) {
+  return apiRequest("/technicians/me/position", {
+    method: "PATCH",
+    token,
+    body: { location },
+  });
+}
+
+export function getNearbyInterventionsApi(token, radiusKm = 5) {
+  return apiRequest(
+    `/technicians/me/nearby-interventions?radiusKm=${radiusKm}`,
+    { token }
+  );
+}
