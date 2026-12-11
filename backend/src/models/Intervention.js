@@ -83,6 +83,11 @@ const interventionSchema = new mongoose.Schema(
       type: geoPointSchema,
       required: true,
     },
+    activeTechnicianId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: undefined,
+    },
     status: {
       type: String,
       enum: [
@@ -115,5 +120,14 @@ interventionSchema.index({ location: "2dsphere" });
 interventionSchema.index({ clientId: 1, createdAt: -1 });
 interventionSchema.index({ technicianId: 1, status: 1 });
 interventionSchema.index({ secteurId: 1, createdAt: -1 });
+
+interventionSchema.index(
+    { activeTechnicianId: 1 },
+    {
+        unique: true,
+        sparse: true,
+        name: "unique_active_technician",
+    }
+);
 
 module.exports = mongoose.model("Intervention", interventionSchema);
