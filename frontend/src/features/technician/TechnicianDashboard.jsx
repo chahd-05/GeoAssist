@@ -3,6 +3,7 @@ import TechnicianMap from "./TechnicianMap";
 import {
   updateMyPositionApi,
   getNearbyInterventionsApi,
+  assignInterventionApi,
 } from "../../services/api";
 
 function TechnicianDashboard({ user, token, onLogout }) {
@@ -10,6 +11,9 @@ function TechnicianDashboard({ user, token, onLogout }) {
   const [interventions, setInterventions] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [assigningId, setAssigningId] = useState(null);
+  const [assignmentMessage, setAssignmentMessage] = useState("");
+  const [assignmentError, setAssignmentError] = useState("");
 
   const started = useRef(false);
 
@@ -21,6 +25,8 @@ function TechnicianDashboard({ user, token, onLogout }) {
 
     setLoading(true);
     setError("");
+    setAssignmentError("");
+    setAssignmentMessage("");
 
     navigator.geolocation.getCurrentPosition(
       async ({ coords }) => {
@@ -70,6 +76,32 @@ function TechnicianDashboard({ user, token, onLogout }) {
     loadLocationAndInterventions();
   }, [loadLocationAndInterventions]);
 
+  const handleAssign = async (interventionId) => {
+    setAssigningId(interventionId);
+    setAssignmentError("");
+    setAssignmentMessage("");
+
+    try {
+      const response = await assignInterventionApi(
+        token,
+        interventionId,
+        5
+      );
+
+      setInterventions((current) =>
+        current.filter((item) => item._id !== interventionId)
+      );
+
+      setAssignmentMessage(
+        response.message || "Intervention affectée avec succès."
+      );
+    } catch (apiError) {
+      setAssignmentError(apiError.message);
+    } finally {
+      setAssigningId(null);
+    }
+  };
+
   return (
     <main className="technician-page">
       <header className="technician-header">
@@ -93,7 +125,7 @@ function TechnicianDashboard({ user, token, onLogout }) {
           <button
             type="button"
             onClick={loadLocationAndInterventions}
-            disabled={loading}
+            disabled={loading || assigningId !== null}
           >
             {loading ? "Actualisation..." : "Actualiser ma position"}
           </button>
@@ -116,6 +148,18 @@ function TechnicianDashboard({ user, token, onLogout }) {
               Réessayer
             </button>
           </div>
+        )}
+
+        {assignmentMessage && (
+          <p className="info-message" role="status">
+            {assignmentMessage}
+          </p>
+        )}
+
+        {assignmentError && (
+          <p className="error-message" role="alert">
+            {assignmentError}
+          </p>
         )}
 
         {position && (
@@ -158,6 +202,16 @@ function TechnicianDashboard({ user, token, onLogout }) {
                       <strong>
                         {Number(intervention.distanceKm).toFixed(2)} km
                       </strong>
+
+                      <button
+                        type="button"
+                        onClick={() => handleAssign(intervention._id)}
+                        disabled={assigningId !== null}
+                      >
+                        {assigningId === intervention._id
+                          ? "Affectation..."
+                          : "Prendre en charge"}
+                      </button>
                     </article>
                   ))}
                 </div>
