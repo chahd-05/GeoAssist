@@ -69,3 +69,14 @@ export function getNearbyInterventionsApi(token, radiusKm = 5) {
     { token }
   );
 }
+
+export function assignInterventionApi(token, interventionId, radiusKm = 5) {
+  return apiRequest(
+    `/technicians/me/interventions/${interventionId}/assign`,
+    {
+      method: "POST",
+      token,
+      body: { radiusKm },
+    }
+  );
+}
