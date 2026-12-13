@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import TechnicianMap from "./TechnicianMap";
 import InterventionNotes from "../interventions/InterventionNotes";
+import InterventionTimeline from "../interventions/InterventionTimeline";
 import {
     updateMyPositionApi,
     getNearbyInterventionsApi,
@@ -152,6 +153,16 @@ function TechnicianDashboard({ user, token, onLogout }) {
         }
     };
 
+    const handleMissionNotesChange = (missionId, updatedNotes) => {
+        setMissions((current) =>
+            current.map((mission) =>
+                mission._id === missionId
+                    ? { ...mission, notes: updatedNotes }
+                    : mission
+            )
+        );
+    };
+
     const handleMissionTransition = async (mission) => {
         setTransitioningId(mission._id);
         setMissionsError("");
@@ -253,12 +264,22 @@ function TechnicianDashboard({ user, token, onLogout }) {
                                     <span className={`mission-status status-${mission.status?.toLowerCase()}`}>
                                         {getStatusLabel(mission.status)}
                                     </span>
+                                    <InterventionTimeline
+                                        statusHistory={mission.statusHistory || []}
+                                        notes={mission.notes || []}
+                                    />
                                 </div>
 
                                 <InterventionNotes
                                     key={mission._id}
                                     intervention={mission}
                                     token={token}
+                                    onNotesChange={(updatedNotes) =>
+                                        handleMissionNotesChange(
+                                            mission._id,
+                                            updatedNotes
+                                        )
+                                    }
                                 />
 
                                 {(mission.status === "AFFECTEE" ||
