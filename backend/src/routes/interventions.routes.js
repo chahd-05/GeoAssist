@@ -5,6 +5,7 @@ const {
     getMyInterventions,
     startIntervention,
     completeIntervention,
+    addInterventionNote,
 } = require("../controllers/interventions.controller");
 
 const authenticate = require("../middleware/auth.middleware");
@@ -38,6 +39,12 @@ router.patch(
     authenticate,
     authorizeRoles("TECHNICIEN"),
     completeIntervention
+);
+
+router.post(
+    "/:interventionId/notes",
+    authenticate,
+    addInterventionNote
 );
 
 module.exports = router;
