@@ -100,6 +100,7 @@ const getMyInterventions = async (req, res, next) => {
             .populate("secteurId", "code label isActive")
             .populate("technicianId", "name")
             .populate("notes.authorId", "name role")
+            .populate("statusHistory.actorId", "name role")
             .sort({ createdAt: -1 });
 
         return res.status(200).json({
