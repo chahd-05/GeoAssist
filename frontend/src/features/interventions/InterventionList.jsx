@@ -2,7 +2,7 @@ import { useState } from "react";
 import InterventionFilters from "./InterventionFilters";
 import InterventionDetails from "./InterventionDetails";
 
-function InterventionList({ interventions = [] }) {
+function InterventionList({ interventions = [], token }) {
   const [statusFilter, setStatusFilter] = useState("");
   const [siteFilter, setSiteFilter] = useState("");
   const [selectedIntervention, setSelectedIntervention] = useState(null);
@@ -22,6 +22,7 @@ function InterventionList({ interventions = [] }) {
       <InterventionDetails
         intervention={selectedIntervention}
         onClose={() => setSelectedIntervention(null)}
+        token={token}
       />
     );
   }
@@ -53,6 +54,7 @@ function InterventionList({ interventions = [] }) {
               onClick={() => setSelectedIntervention(intervention)}
               onKeyDown={(event) => {
                 if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
                   setSelectedIntervention(intervention);
                 }
               }}
