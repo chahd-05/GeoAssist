@@ -80,3 +80,21 @@ export function assignInterventionApi(token, interventionId, radiusKm = 5) {
     }
   );
 }
+
+export function getMyTechnicianInterventionsApi(token) {
+  return apiRequest("/technicians/me/interventions", { token });
+}
+
+export function startInterventionApi(token, interventionId) {
+  return apiRequest(`/interventions/${interventionId}/start`, {
+    method: "PATCH",
+    token,
+  });
+}
+
+export function completeInterventionApi(token, interventionId) {
+  return apiRequest(`/interventions/${interventionId}/complete`, {
+    method: "PATCH",
+    token,
+  });
+}
