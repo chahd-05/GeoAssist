@@ -1,13 +1,35 @@
+import { useState } from "react";
 import InterventionNotes from "./InterventionNotes";
+import InterventionTimeline from "./InterventionTimeline";
 
 function formatDate(date) {
-  if (!date) return "Non renseignée";
+  if (!date) return "Date non renseignée";
 
-  return new Date(date).toLocaleString("fr-FR");
+  const parsedDate = new Date(date);
+
+  if (Number.isNaN(parsedDate.getTime())) {
+    return "Date non renseignée";
+  }
+
+  return parsedDate.toLocaleString("fr-FR");
 }
 
 function InterventionDetails({ intervention, onClose, token }) {
+  const [notesState, setNotesState] = useState(null);
+
   if (!intervention) return null;
+
+  const notes =
+    notesState?.interventionId === intervention._id
+      ? notesState.notes
+      : intervention.notes || [];
+
+  function handleNotesChange(updatedNotes) {
+    setNotesState({
+      interventionId: intervention._id,
+      notes: updatedNotes,
+    });
+  }
 
   return (
     <section className="intervention-details">
@@ -50,33 +72,26 @@ function InterventionDetails({ intervention, onClose, token }) {
       </p>
 
       <p>
-        <strong>Créé le :</strong> {formatDate(intervention.createdAt)}
+        <strong>Créé le :</strong>{" "}
+        {formatDate(intervention.createdAt)}
       </p>
 
       {intervention.closedAt && (
         <p>
-          <strong>Clôturé le :</strong> {formatDate(intervention.closedAt)}
+          <strong>Clôturé le :</strong>{" "}
+          {formatDate(intervention.closedAt)}
         </p>
       )}
 
-      <h3>Historique des statuts</h3>
-
-      {intervention.statusHistory?.length > 0 ? (
-        <ul>
-          {intervention.statusHistory.map((event, index) => (
-            <li key={`${event.status}-${event.createdAt}-${index}`}>
-              <strong>{event.status}</strong>
-              <p>{formatDate(event.createdAt)}</p>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p>Aucun historique disponible.</p>
-      )}
+      <InterventionTimeline
+        statusHistory={intervention.statusHistory || []}
+        notes={notes}
+      />
 
       <InterventionNotes
         intervention={intervention}
         token={token}
+        onNotesChange={handleNotesChange}
       />
     </section>
   );
