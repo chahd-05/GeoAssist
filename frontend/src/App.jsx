@@ -175,7 +175,10 @@ function App() {
         )}
 
         {!interventionsLoading && !interventionsError && (
-          <InterventionList interventions={interventions} />
+          <InterventionList
+            interventions={interventions}
+            token={token}
+          />
         )}
       </section>
     </ClientDashboard>
