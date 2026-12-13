@@ -99,6 +99,7 @@ const getMyInterventions = async (req, res, next) => {
             .populate("siteId", "name address")
             .populate("secteurId", "code label isActive")
             .populate("technicianId", "name")
+            .populate("notes.authorId", "name role")
             .sort({ createdAt: -1 });
 
         return res.status(200).json({
@@ -223,9 +224,108 @@ const completeIntervention = (req, res, next) =>
         true
     );
 
+const addInterventionNote = async (req, res, next) => {
+    try {
+        const { interventionId } = req.params;
+        const { text } = req.body || {};
+
+        if (!/^[0-9a-fA-F]{24}$/.test(interventionId || "")) {
+            return res.status(400).json({
+                success: false,
+                message: "A valid interventionId is required.",
+            });
+        }
+
+        if (
+            typeof text !== "string" ||
+            !text.trim() ||
+            text.trim().length > 1000
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Note must contain between 1 and 1000 characters.",
+            });
+        }
+
+        const ownershipField = {
+            CLIENT: "clientId",
+            TECHNICIEN: "technicianId",
+        }[req.user.role];
+
+        if (!ownershipField) {
+            return res.status(403).json({
+                success: false,
+                message: "You are not allowed to add notes.",
+            });
+        }
+
+        const intervention = await Intervention.findOneAndUpdate(
+            {
+                _id: interventionId,
+                [ownershipField]: req.user._id,
+                status: { $ne: "TERMINEE" },
+                $or: [
+                    { closedAt: null },
+                    { closedAt: { $exists: false } },
+                ],
+            },
+            {
+                $push: {
+                    notes: {
+                        text: text.trim(),
+                        authorId: req.user._id,
+                        createdAt: new Date(),
+                    },
+                },
+            },
+            {
+                new: true,
+                runValidators: true,
+            }
+        ).populate("notes.authorId", "name role");
+
+        if (!intervention) {
+            const existing = await Intervention.findById(interventionId)
+                .select("clientId technicianId status closedAt");
+
+            if (!existing) {
+                return res.status(404).json({
+                    success: false,
+                    message: "Intervention not found.",
+                });
+            }
+
+            const isOwner =
+                existing[ownershipField]?.toString() ===
+                req.user._id.toString();
+
+            if (!isOwner) {
+                return res.status(403).json({
+                    success: false,
+                    message: "You are not allowed to add notes to this intervention.",
+                });
+            }
+
+            return res.status(409).json({
+                success: false,
+                message: "Cannot add notes to a closed intervention.",
+            });
+        }
+
+        return res.status(201).json({
+            success: true,
+            message: "Note added successfully.",
+            data: { intervention },
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
 module.exports = {
     createIntervention,
     getMyInterventions,
     startIntervention,
     completeIntervention,
+    addInterventionNote,
 };
