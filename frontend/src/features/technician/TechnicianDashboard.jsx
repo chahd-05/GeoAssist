@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import TechnicianMap from "./TechnicianMap";
+import InterventionNotes from "../interventions/InterventionNotes";
 import {
     updateMyPositionApi,
     getNearbyInterventionsApi,
@@ -140,6 +141,7 @@ function TechnicianDashboard({ user, token, onLogout }) {
             );
 
             await loadMyMissions();
+
             setAssignmentMessage(
                 response.message || "Intervention affectée avec succès."
             );
@@ -253,20 +255,26 @@ function TechnicianDashboard({ user, token, onLogout }) {
                                     </span>
                                 </div>
 
+                                <InterventionNotes
+                                    key={mission._id}
+                                    intervention={mission}
+                                    token={token}
+                                />
+
                                 {(mission.status === "AFFECTEE" ||
                                     mission.status === "EN_COURS") && (
-                                        <button
-                                            type="button"
-                                            onClick={() => handleMissionTransition(mission)}
-                                            disabled={transitioningId !== null}
-                                        >
-                                            {transitioningId === mission._id
-                                                ? "Traitement..."
-                                                : mission.status === "AFFECTEE"
-                                                    ? "Démarrer"
-                                                    : "Terminer"}
-                                        </button>
-                                    )}
+                                    <button
+                                        type="button"
+                                        onClick={() => handleMissionTransition(mission)}
+                                        disabled={transitioningId !== null}
+                                    >
+                                        {transitioningId === mission._id
+                                            ? "Traitement..."
+                                            : mission.status === "AFFECTEE"
+                                                ? "Démarrer"
+                                                : "Terminer"}
+                                    </button>
+                                )}
                             </article>
                         ))}
                     </div>
