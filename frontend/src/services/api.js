@@ -98,3 +98,11 @@ export function completeInterventionApi(token, interventionId) {
     token,
   });
 }
+
+export function addInterventionNoteApi(token, interventionId, text) {
+  return apiRequest(`/interventions/${interventionId}/notes`, {
+    method: "POST",
+    token,
+    body: { text },
+  });
+}
