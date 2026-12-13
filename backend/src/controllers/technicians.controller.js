@@ -320,9 +320,31 @@ const assignIntervention = async (req, res, next) => {
     }
 };
 
+
+const getMyInterventions = async (req, res, next) => {
+  try {
+    const interventions = await Intervention.find({
+      technicianId: req.user._id,
+    })
+      .populate("clientId", "name")
+      .populate("siteId", "name address")
+      .populate("secteurId", "code label")
+      .sort({ updatedAt: -1 });
+
+    return res.status(200).json({
+      success: true,
+      results: interventions.length,
+      data: { interventions },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
     updateMyPosition,
     updateMyAvailability,
     getNearbyInterventions,
     assignIntervention,
+    getMyInterventions,
 };
