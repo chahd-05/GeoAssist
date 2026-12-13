@@ -1,10 +1,12 @@
+import InterventionNotes from "./InterventionNotes";
+
 function formatDate(date) {
   if (!date) return "Non renseignée";
 
   return new Date(date).toLocaleString("fr-FR");
 }
 
-function InterventionDetails({ intervention, onClose }) {
+function InterventionDetails({ intervention, onClose, token }) {
   if (!intervention) return null;
 
   return (
@@ -72,20 +74,10 @@ function InterventionDetails({ intervention, onClose }) {
         <p>Aucun historique disponible.</p>
       )}
 
-      <h3>Notes</h3>
-
-      {intervention.notes?.length > 0 ? (
-        <ul>
-          {intervention.notes.map((note, index) => (
-            <li key={`${note.createdAt}-${index}`}>
-              <p>{note.text}</p>
-              <small>{formatDate(note.createdAt)}</small>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p>Aucune note disponible.</p>
-      )}
+      <InterventionNotes
+        intervention={intervention}
+        token={token}
+      />
     </section>
   );
 }
