@@ -405,6 +405,73 @@ h2 {
   color: #175cd3;
 }
 
+.mission-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 18px;
+  border: 1px solid #eaecf0;
+  border-radius: 12px;
+  background: white;
+}
+
+.mission-details {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.mission-details h3,
+.mission-details p {
+  margin: 0;
+}
+
+.mission-details p {
+  color: #667085;
+}
+
+.mission-card button {
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 8px;
+  background: #155eef;
+  color: white;
+  cursor: pointer;
+}
+
+.mission-status {
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 600;
+  background: #f2f4f7;
+  color: #344054;
+}
+
+.status-affectee {
+  background: #eff8ff;
+  color: #175cd3;
+}
+
+.status-en_cours {
+  background: #fffaeb;
+  color: #b54708;
+}
+
+.status-terminee {
+  background: #ecfdf3;
+  color: #027a48;
+}
+
+@media (max-width: 600px) {
+  .mission-card {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
 @media (max-width: 600px) {
   .technician-header,
   .technician-section-heading,
