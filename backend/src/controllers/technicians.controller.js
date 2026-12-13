@@ -329,6 +329,7 @@ const getMyInterventions = async (req, res, next) => {
       .populate("clientId", "name")
       .populate("siteId", "name address")
       .populate("secteurId", "code label")
+      .populate("notes.authorId", "name role")
       .sort({ updatedAt: -1 });
 
     return res.status(200).json({
