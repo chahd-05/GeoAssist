@@ -5,6 +5,7 @@ const {
     updateMyAvailability,
     getNearbyInterventions,
     assignIntervention,
+    getMyInterventions,
 } = require("../controllers/technicians.controller");
 
 const authenticate = require("../middleware/auth.middleware");
@@ -38,6 +39,13 @@ router.post(
     authenticate,
     authorizeRoles("TECHNICIEN"),
     assignIntervention
+);
+
+router.get(
+    "/me/interventions",
+    authenticate,
+    authorizeRoles("TECHNICIEN"),
+    getMyInterventions
 );
 
 module.exports = router;
