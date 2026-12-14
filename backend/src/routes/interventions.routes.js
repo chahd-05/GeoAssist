@@ -1,0 +1,43 @@
+const express = require("express");
+
+const {
+    createIntervention,
+    getMyInterventions,
+    startIntervention,
+    completeIntervention,
+} = require("../controllers/interventions.controller");
+
+const authenticate = require("../middleware/auth.middleware");
+const authorizeRoles = require("../middleware/authorizeRoles");
+
+const router = express.Router();
+
+router.get(
+    "/",
+    authenticate,
+    authorizeRoles("CLIENT"),
+    getMyInterventions
+);
+
+router.post(
+    "/",
+    authenticate,
+    authorizeRoles("CLIENT"),
+    createIntervention
+);
+
+router.patch(
+    "/:interventionId/start",
+    authenticate,
+    authorizeRoles("TECHNICIEN"),
+    startIntervention
+);
+
+router.patch(
+    "/:interventionId/complete",
+    authenticate,
+    authorizeRoles("TECHNICIEN"),
+    completeIntervention
+);
+
+module.exports = router;

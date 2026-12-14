@@ -1,0 +1,486 @@
+.page {
+  min-height: 100vh;
+}
+
+.topbar {
+  height: 76px;
+  padding: 0 7%;
+  background: #fff;
+  border-bottom: 1px solid #e8ebf1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.brand,
+.user-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 700;
+}
+
+.brand {
+  font-size: 20px;
+  color: #172b4d;
+}
+
+.brand-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: #2563eb;
+  color: white;
+  display: grid;
+  place-items: center;
+}
+
+.user-info {
+  font-size: 14px;
+}
+
+.logout-button {
+  border: 1px solid #dce2ec;
+  background: white;
+  color: #334155;
+  border-radius: 8px;
+  padding: 9px 14px;
+}
+
+.content {
+  max-width: 900px;
+  margin: 45px auto;
+  padding: 0 20px;
+}
+
+.page-heading {
+  margin-bottom: 28px;
+}
+
+.eyebrow {
+  color: #2563eb;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+h1 {
+  margin: 8px 0;
+  font-size: 32px;
+  color: #172b4d;
+}
+
+h2 {
+  margin: 0 0 22px;
+  color: #172b4d;
+  font-size: 19px;
+}
+
+.subtitle {
+  color: #64748b;
+  line-height: 1.6;
+}
+
+.panel,
+.auth-card {
+  background: white;
+  border: 1px solid #e8ebf1;
+  border-radius: 14px;
+  padding: 28px;
+  margin-bottom: 24px;
+  box-shadow: 0 5px 20px rgb(15 23 42 / 4%);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.form label {
+  font-size: 14px;
+  font-weight: 600;
+  color: #334155;
+  margin-top: 8px;
+}
+
+.form input,
+.form textarea,
+.form select {
+  width: 100%;
+  border: 1px solid #dce2ec;
+  border-radius: 8px;
+  padding: 12px 14px;
+  background: white;
+  color: #172033;
+  outline: none;
+}
+
+.form input:focus,
+.form textarea:focus,
+.form select:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgb(37 99 235 / 10%);
+}
+
+.form textarea {
+  resize: vertical;
+}
+
+.form button {
+  border: none;
+  border-radius: 8px;
+  padding: 13px 18px;
+  margin-top: 12px;
+  background: #2563eb;
+  color: white;
+  font-weight: 600;
+}
+
+.form button:hover:not(:disabled) {
+  background: #1d4ed8;
+}
+
+.alert {
+  padding: 13px 16px;
+  border-radius: 8px;
+  margin-bottom: 20px;
+  font-size: 14px;
+}
+
+.alert-error {
+  background: #fef2f2;
+  color: #b91c1c;
+  border: 1px solid #fecaca;
+}
+
+.alert-success {
+  background: #f0fdf4;
+  color: #166534;
+  border: 1px solid #bbf7d0;
+}
+
+.empty-state {
+  padding: 22px;
+  background: #f8fafc;
+  border-radius: 8px;
+  color: #475569;
+}
+
+.empty-state span {
+  display: block;
+  margin-top: 6px;
+  font-size: 13px;
+  color: #64748b;
+}
+
+.loading {
+  color: #64748b;
+  padding: 16px 0;
+}
+
+.section-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.count {
+  background: #eff6ff;
+  color: #2563eb;
+  border-radius: 20px;
+  padding: 3px 10px;
+  font-size: 13px;
+}
+
+.intervention-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.intervention-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 18px 0;
+  border-top: 1px solid #edf0f5;
+}
+
+.intervention-item h3 {
+  margin: 0 0 6px;
+  color: #172b4d;
+  font-size: 16px;
+}
+
+.intervention-item p {
+  margin: 0 0 8px;
+  color: #64748b;
+  font-size: 14px;
+}
+
+.site-name {
+  font-size: 12px;
+  color: #64748b;
+}
+
+.status {
+  align-self: flex-start;
+  background: #fff7ed;
+  color: #c2410c;
+  border-radius: 20px;
+  padding: 6px 10px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.auth-card {
+  width: min(440px, calc(100% - 32px));
+  margin: 10vh auto;
+  padding: 36px;
+}
+
+.auth-card .brand {
+  margin-bottom: 35px;
+}
+
+.auth-card h1 {
+  font-size: 28px;
+}
+
+.auth-card .subtitle {
+  margin-bottom: 25px;
+}
+
+@media (max-width: 600px) {
+  .topbar {
+    padding: 0 16px;
+  }
+
+  .user-info {
+    gap: 8px;
+  }
+
+  .content {
+    margin: 28px auto;
+  }
+
+  .panel {
+    padding: 20px;
+  }
+
+  h1 {
+    font-size: 26px;
+  }
+
+  .intervention-item {
+    flex-direction: column;
+    gap: 10px;
+  }
+}
+
+.technician-page {
+  width: min(1200px, 100% - 32px);
+  margin: 32px auto;
+}
+
+.technician-header,
+.technician-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.technician-header {
+  margin-bottom: 28px;
+}
+
+.technician-header h1,
+.technician-section h2 {
+  margin: 0 0 8px;
+}
+
+.technician-header p,
+.technician-section-heading p {
+  margin: 0;
+  color: #667085;
+}
+
+.technician-section {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.technician-section-heading button,
+.technician-header button,
+.error-message button {
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 8px;
+  background: #155eef;
+  color: white;
+  cursor: pointer;
+}
+
+.technician-section button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.technician-map {
+  width: 100%;
+  height: 430px;
+  border-radius: 12px;
+  z-index: 1;
+}
+
+.map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  color: #475467;
+  font-size: 14px;
+}
+
+.map-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.legend-dot {
+  width: 11px;
+  height: 11px;
+  display: inline-block;
+  border-radius: 50%;
+}
+
+.technician-dot {
+  background: #155eef;
+}
+
+.intervention-dot {
+  background: #f04438;
+}
+
+.nearby-results {
+  margin-top: 8px;
+}
+
+.nearby-list {
+  display: grid;
+  gap: 12px;
+}
+
+.nearby-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  border: 1px solid #eaecf0;
+  border-radius: 10px;
+  background: white;
+}
+
+.nearby-card h3 {
+  margin: 0 0 6px;
+}
+
+.nearby-card p {
+  margin: 0;
+  color: #667085;
+}
+
+.nearby-card strong {
+  white-space: nowrap;
+  color: #155eef;
+}
+
+.info-message {
+  padding: 14px;
+  border-radius: 8px;
+  background: #eff8ff;
+  color: #175cd3;
+}
+
+.mission-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 18px;
+  border: 1px solid #eaecf0;
+  border-radius: 12px;
+  background: white;
+}
+
+.mission-details {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.mission-details h3,
+.mission-details p {
+  margin: 0;
+}
+
+.mission-details p {
+  color: #667085;
+}
+
+.mission-card button {
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 8px;
+  background: #155eef;
+  color: white;
+  cursor: pointer;
+}
+
+.mission-status {
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 600;
+  background: #f2f4f7;
+  color: #344054;
+}
+
+.status-affectee {
+  background: #eff8ff;
+  color: #175cd3;
+}
+
+.status-en_cours {
+  background: #fffaeb;
+  color: #b54708;
+}
+
+.status-terminee {
+  background: #ecfdf3;
+  color: #027a48;
+}
+
+@media (max-width: 600px) {
+  .mission-card {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 600px) {
+  .technician-header,
+  .technician-section-heading,
+  .nearby-card {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .technician-map {
+    height: 330px;
+  }
+}
