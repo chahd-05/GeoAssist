@@ -55,6 +55,19 @@ export function getMyInterventionsApi(token) {
   return apiRequest("/interventions", { token });
 }
 
+export function getMyInterventionStatisticsApi(token, filters) {
+  const params = new URLSearchParams();
+
+  if (filters.startDate) params.set("startDate", filters.startDate);
+  if (filters.endDate) params.set("endDate", filters.endDate);
+  if (filters.secteurId) params.set("secteurId", filters.secteurId);
+  const query = params.toString();
+
+  return apiRequest(`/interventions/statistics${query ? `?${query}` : ""}`, {
+    token,
+  });
+}
+
 export function updateMyPositionApi(token, location) {
   return apiRequest("/technicians/me/position", {
     method: "PATCH",
@@ -96,5 +109,13 @@ export function completeInterventionApi(token, interventionId) {
   return apiRequest(`/interventions/${interventionId}/complete`, {
     method: "PATCH",
     token,
+  });
+}
+
+export function addInterventionNoteApi(token, interventionId, text) {
+  return apiRequest(`/interventions/${interventionId}/notes`, {
+    method: "POST",
+    token,
+    body: { text },
   });
 }

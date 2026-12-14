@@ -29,8 +29,8 @@ function TechnicianMap({ position, interventions }) {
         center={technicianCoordinates}
         radius={10}
         pathOptions={{
-          color: "#155eef",
-          fillColor: "#155eef",
+          color: "#137b80",
+          fillColor: "#137b80",
           fillOpacity: 1,
         }}
       >
@@ -52,8 +52,8 @@ function TechnicianMap({ position, interventions }) {
             center={coordinates}
             radius={8}
             pathOptions={{
-              color: "#d92d20",
-              fillColor: "#f04438",
+              color: "#e58a00",
+              fillColor: "#e58a00",
               fillOpacity: 0.9,
             }}
           >
