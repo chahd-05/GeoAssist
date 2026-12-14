@@ -1,6 +1,7 @@
 const express = require("express");
 
 const {
+    getMyInterventionStatistics,
     createIntervention,
     getMyInterventions,
     startIntervention,
@@ -12,6 +13,13 @@ const authenticate = require("../middleware/auth.middleware");
 const authorizeRoles = require("../middleware/authorizeRoles");
 
 const router = express.Router();
+
+router.get(
+    "/statistics",
+    authenticate,
+    authorizeRoles("CLIENT"),
+    getMyInterventionStatistics
+);
 
 router.get(
     "/",
