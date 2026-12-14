@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import TechnicianMap from "./TechnicianMap";
+import BrandMark from "../../components/BrandMark";
 import InterventionNotes from "../interventions/InterventionNotes";
 import InterventionTimeline from "../interventions/InterventionTimeline";
 import {
@@ -196,224 +197,240 @@ function TechnicianDashboard({ user, token, onLogout }) {
         return labels[status] || status;
     };
 
+    const hasActiveMission = missions.some(
+        (mission) => mission.status === "AFFECTEE" || mission.status === "EN_COURS"
+    );
+
     return (
-        <main className="technician-page">
-            <header className="technician-header">
-                <div>
-                    <h1>Espace technicien</h1>
-                    <p>Bonjour, {user.name}</p>
+        <div className="technician-app">
+            <header className="technician-topbar">
+                <div className="technician-brand">
+                    <BrandMark variant="teal" />
+                    <strong>GeoAssist</strong>
+                    <span className="workspace-pill workspace-pill--teal">Espace Technicien</span>
                 </div>
 
-                <button type="button" onClick={onLogout}>
-                    Déconnexion
-                </button>
+                <span className={`availability-pill ${hasActiveMission ? "is-busy" : ""}`}>
+                    <i />
+                    {missionsLoading ? "Chargement" : hasActiveMission ? "En mission" : "Disponible"}
+                </span>
+
+                <div className="technician-user">
+                    <span className="user-avatar">{
+                        user.name
+                            ?.split(/\s+/)
+                            .filter(Boolean)
+                            .slice(0, 2)
+                            .map((part) => part[0])
+                            .join("")
+                            .toUpperCase()
+                    }</span>
+                    <span>
+                        <strong>{user.name}</strong>
+                        <small>{user.company || "Équipe technique"}</small>
+                    </span>
+                    <button type="button" className="logout-button" onClick={onLogout} aria-label="Déconnexion">
+                        ↗
+                    </button>
+                </div>
             </header>
 
-            <section className="technician-section">
-                <div className="technician-section-heading">
-                    <div>
-                        <h2>Mes missions</h2>
-                        <p>Consultez et gérez vos interventions affectées.</p>
-                    </div>
-
-                    <button
-                        type="button"
-                        onClick={loadMyMissions}
-                        disabled={missionsLoading || transitioningId !== null}
-                    >
-                        {missionsLoading ? "Actualisation..." : "Actualiser"}
-                    </button>
-                </div>
-
-                {missionMessage && (
-                    <p className="info-message" role="status">
-                        {missionMessage}
-                    </p>
-                )}
-
-                {missionsError && (
-                    <p className="error-message" role="alert">
-                        {missionsError}
-                    </p>
-                )}
-
-                {missionsLoading ? (
-                    <p className="info-message" role="status">
-                        Chargement de vos missions...
-                    </p>
-                ) : missions.length === 0 ? (
-                    <p className="info-message">
-                        Vous n'avez aucune mission affectée pour le moment.
-                    </p>
-                ) : (
-                    <div className="nearby-list">
-                        {missions.map((mission) => (
-                            <article className="mission-card" key={mission._id}>
-                                <div className="mission-details">
-                                    <h3>{mission.title}</h3>
-                                    <p>{mission.description}</p>
-
-                                    {mission.siteId?.name && (
-                                        <p>Site : {mission.siteId.name}</p>
-                                    )}
-
-                                    {mission.clientId?.name && (
-                                        <p>Client : {mission.clientId.name}</p>
-                                    )}
-
-                                    <span className={`mission-status status-${mission.status?.toLowerCase()}`}>
-                                        {getStatusLabel(mission.status)}
-                                    </span>
-                                    <InterventionTimeline
-                                        statusHistory={mission.statusHistory || []}
-                                        notes={mission.notes || []}
-                                    />
+            <main className="technician-page">
+                <div className="technician-layout">
+                    <div className="technician-primary-column">
+                        <section className="technician-section technician-location-panel">
+                            <div className="technician-section-heading">
+                                <div className="section-title-with-icon">
+                                    <span className="section-icon" aria-hidden="true">⌖</span>
+                                    <div>
+                                        <h2>Position GPS actuelle</h2>
+                                        <p>{position ? "Position mise à jour" : "Votre position est nécessaire pour rechercher à proximité."}</p>
+                                    </div>
                                 </div>
+                                <button
+                                    type="button"
+                                    className="secondary-button"
+                                    onClick={loadLocationAndInterventions}
+                                    disabled={loading || assigningId !== null}
+                                >
+                                    {loading ? "Actualisation..." : "Mettre à jour ma position"}
+                                </button>
+                            </div>
 
-                                <InterventionNotes
-                                    key={mission._id}
-                                    intervention={mission}
-                                    token={token}
-                                    onNotesChange={(updatedNotes) =>
-                                        handleMissionNotesChange(
-                                            mission._id,
-                                            updatedNotes
-                                        )
-                                    }
-                                />
+                            {loading && (
+                                <p className="info-message" role="status">
+                                    Récupération de votre position et des interventions...
+                                </p>
+                            )}
 
-                                {(mission.status === "AFFECTEE" ||
-                                    mission.status === "EN_COURS") && (
+                            {error && (
+                                <div className="error-message" role="alert">
+                                    <p>{error}</p>
                                     <button
                                         type="button"
-                                        onClick={() => handleMissionTransition(mission)}
-                                        disabled={transitioningId !== null}
+                                        onClick={loadLocationAndInterventions}
+                                        disabled={loading}
                                     >
-                                        {transitioningId === mission._id
-                                            ? "Traitement..."
-                                            : mission.status === "AFFECTEE"
-                                                ? "Démarrer"
-                                                : "Terminer"}
+                                        Réessayer
                                     </button>
-                                )}
-                            </article>
-                        ))}
-                    </div>
-                )}
-            </section>
-
-            <section className="technician-section">
-                <div className="technician-section-heading">
-                    <div>
-                        <h2>Interventions à proximité</h2>
-                        <p>Recherche dans un rayon de 5 km.</p>
-                    </div>
-
-                    <button
-                        type="button"
-                        onClick={loadLocationAndInterventions}
-                        disabled={loading || assigningId !== null}
-                    >
-                        {loading ? "Actualisation..." : "Actualiser ma position"}
-                    </button>
-                </div>
-
-                {loading && (
-                    <p className="info-message" role="status">
-                        Récupération de votre position et des interventions...
-                    </p>
-                )}
-
-                {error && (
-                    <div className="error-message" role="alert">
-                        <p>{error}</p>
-                        <button
-                            type="button"
-                            onClick={loadLocationAndInterventions}
-                            disabled={loading}
-                        >
-                            Réessayer
-                        </button>
-                    </div>
-                )}
-
-                {assignmentMessage && (
-                    <p className="info-message" role="status">
-                        {assignmentMessage}
-                    </p>
-                )}
-
-                {assignmentError && (
-                    <p className="error-message" role="alert">
-                        {assignmentError}
-                    </p>
-                )}
-
-                {position && (
-                    <>
-                        <div className="map-legend">
-                            <span>
-                                <i className="legend-dot technician-dot" />
-                                Ma position
-                            </span>
-                            <span>
-                                <i className="legend-dot intervention-dot" />
-                                Interventions
-                            </span>
-                        </div>
-
-                        <TechnicianMap
-                            position={position}
-                            interventions={interventions}
-                        />
-
-                        <div className="nearby-results">
-                            <h2>Résultats ({interventions.length}/5)</h2>
-
-                            {interventions.length === 0 ? (
-                                <p className="info-message">
-                                    Aucune intervention disponible dans ce rayon.
-                                </p>
-                            ) : (
-                                <div className="nearby-list">
-                                    {interventions.map((intervention) => (
-                                        <article
-                                            className="nearby-card"
-                                            key={intervention._id}
-                                        >
-                                            <div>
-                                                <h3>{intervention.title}</h3>
-                                                <p>{intervention.description}</p>
-                                            </div>
-
-                                            <strong>
-                                                {Number(intervention.distanceKm).toFixed(2)} km
-                                            </strong>
-
-                                            <button
-                                                type="button"
-                                                onClick={() => handleAssign(intervention._id)}
-                                                disabled={assigningId !== null}
-                                            >
-                                                {assigningId === intervention._id
-                                                    ? "Affectation..."
-                                                    : "Prendre en charge"}
-                                            </button>
-                                        </article>
-                                    ))}
                                 </div>
                             )}
-                        </div>
-                    </>
-                )}
 
-                {!position && !loading && !error && (
-                    <p className="info-message">
-                        Votre position n'est pas encore disponible.
-                    </p>
-                )}
-            </section>
-        </main>
+                            {position ? (
+                                <>
+                                    <div className="map-legend">
+                                        <span><i className="legend-dot technician-dot" />Ma position</span>
+                                        <span><i className="legend-dot intervention-dot" />Interventions</span>
+                                    </div>
+                                    <TechnicianMap
+                                        position={position}
+                                        interventions={interventions}
+                                    />
+                                </>
+                            ) : !loading && !error ? (
+                                <p className="info-message">Votre position n'est pas encore disponible.</p>
+                            ) : null}
+                            <p className="map-help">En l’absence de signal GPS, vous pouvez réessayer la localisation.</p>
+                        </section>
+
+                        <section className="technician-section technician-nearby-panel">
+                            <div className="technician-section-heading">
+                                <div>
+                                    <h2>Recherche à proximité</h2>
+                                    <p>Jusqu’à 5 demandes ouvertes triées par distance croissante.</p>
+                                </div>
+                                <span className="radius-pill">Rayon de 5 km</span>
+                            </div>
+
+                            {assignmentMessage && (
+                                <p className="info-message" role="status">{assignmentMessage}</p>
+                            )}
+                            {assignmentError && (
+                                <p className="error-message" role="alert">{assignmentError}</p>
+                            )}
+
+                            {position && !loading && (
+                                <div className="nearby-results">
+                                    {interventions.length === 0 ? (
+                                        <p className="info-message">
+                                            Aucune intervention disponible dans ce rayon.
+                                        </p>
+                                    ) : (
+                                        <div className="nearby-list">
+                                            {interventions.map((intervention) => (
+                                                <article className="nearby-card" key={intervention._id}>
+                                                    <div className="nearby-distance">
+                                                        {Number(intervention.distanceKm).toFixed(1)} km
+                                                    </div>
+                                                    <div className="nearby-card-copy">
+                                                        <h3>{intervention.title}</h3>
+                                                        <p>{intervention.siteId?.name || intervention.description}</p>
+                                                    </div>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleAssign(intervention._id)}
+                                                        disabled={assigningId !== null || hasActiveMission}
+                                                    >
+                                                        {assigningId === intervention._id
+                                                            ? "Affectation..."
+                                                            : "Prendre en charge"}
+                                                    </button>
+                                                </article>
+                                            ))}
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+                        </section>
+                    </div>
+
+                    <section className="technician-section technician-missions-panel">
+                        <div className="technician-section-heading">
+                            <div>
+                                <p className="eyebrow">SUIVI TERRAIN</p>
+                                <h2>Mes missions</h2>
+                                <p>Consultez et gérez vos interventions affectées.</p>
+                            </div>
+                            <button
+                                type="button"
+                                className="secondary-button"
+                                onClick={loadMyMissions}
+                                disabled={missionsLoading || transitioningId !== null}
+                            >
+                                {missionsLoading ? "Actualisation..." : "Actualiser"}
+                            </button>
+                        </div>
+
+                        {missionMessage && (
+                            <p className="info-message" role="status">{missionMessage}</p>
+                        )}
+                        {missionsError && (
+                            <p className="error-message" role="alert">{missionsError}</p>
+                        )}
+
+                        {missionsLoading ? (
+                            <p className="info-message" role="status">Chargement de vos missions...</p>
+                        ) : missions.length === 0 ? (
+                            <p className="empty-state">Vous n'avez aucune mission affectée pour le moment.</p>
+                        ) : (
+                            <div className="mission-list">
+                                {missions.map((mission) => (
+                                    <article className="mission-card" key={mission._id}>
+                                        <div className="mission-details">
+                                            <div className="mission-heading">
+                                                <p className="eyebrow">MISSION {mission.status === "TERMINEE" ? "TERMINÉE" : "ACTIVE"}</p>
+                                                <span className={`mission-status status-${mission.status?.toLowerCase()}`}>
+                                                    {getStatusLabel(mission.status)}
+                                                </span>
+                                            </div>
+                                            <h3>{mission.title}</h3>
+                                            <p>{mission.siteId?.name || mission.description}</p>
+                                            {mission.clientId?.name && (
+                                                <small>{mission.clientId.name}</small>
+                                            )}
+                                            <div className="mission-progress" aria-label={`Statut : ${getStatusLabel(mission.status)}`}>
+                                                <span className={mission.status === "AFFECTEE" || mission.status === "EN_COURS" || mission.status === "TERMINEE" ? "is-current" : ""}>Affectée</span>
+                                                <span className={mission.status === "EN_COURS" || mission.status === "TERMINEE" ? "is-current" : ""}>En cours</span>
+                                                <span className={mission.status === "TERMINEE" ? "is-current" : ""}>Terminée</span>
+                                            </div>
+                                            <InterventionTimeline
+                                                statusHistory={mission.statusHistory || []}
+                                                notes={mission.notes || []}
+                                            />
+                                        </div>
+
+                                        <div className="mission-actions">
+                                            <InterventionNotes
+                                                key={mission._id}
+                                                intervention={mission}
+                                                token={token}
+                                                onNotesChange={(updatedNotes) =>
+                                                    handleMissionNotesChange(mission._id, updatedNotes)
+                                                }
+                                            />
+                                            {(mission.status === "AFFECTEE" || mission.status === "EN_COURS") && (
+                                                <button
+                                                    type="button"
+                                                    className="primary-button mission-transition-button"
+                                                    onClick={() => handleMissionTransition(mission)}
+                                                    disabled={transitioningId !== null}
+                                                >
+                                                    {transitioningId === mission._id
+                                                        ? "Traitement..."
+                                                        : mission.status === "AFFECTEE"
+                                                            ? "Démarrer l’intervention"
+                                                            : "Terminer l’intervention"}
+                                                </button>
+                                            )}
+                                        </div>
+                                    </article>
+                                ))}
+                            </div>
+                        )}
+                    </section>
+                </div>
+            </main>
+        </div>
     );
 }
 

@@ -117,13 +117,11 @@ function App() {
 
   if (!user) {
     return (
-      <main className="page">
-        <LoginForm
-          onSubmit={handleLogin}
-          loading={loginLoading}
-          error={loginError}
-        />
-      </main>
+      <LoginForm
+        onSubmit={handleLogin}
+        loading={loginLoading}
+        error={loginError}
+      />
     );
   }
 
@@ -138,53 +136,33 @@ function App() {
   }
 
   return (
-    <ClientDashboard user={user} onLogout={handleLogout}>
-      <ClientStatistics token={token} />
-
-      {sitesLoading && <p>Chargement des sites...</p>}
-
-      {sitesError && (
-        <div className="error-message" role="alert">
-          <p>{sitesError}</p>
-          <button type="button" onClick={() => loadSites(token)}>
-            Réessayer
-          </button>
-        </div>
-      )}
-
-      {!sitesLoading && !sitesError && (
-        <InterventionForm
-          sites={sites}
-          onSubmit={handleCreateIntervention}
-          loading={interventionLoading}
-          error={interventionError}
-          success={success}
-        />
-      )}
-
-      <section>
-        {interventionsLoading && <p>Chargement des signalements...</p>}
-
-        {interventionsError && (
-          <div className="error-message" role="alert">
-            <p>{interventionsError}</p>
-            <button
-              type="button"
-              onClick={() => loadInterventions(token)}
-            >
-              Réessayer
-            </button>
-          </div>
-        )}
-
-        {!interventionsLoading && !interventionsError && (
-          <InterventionList
-            interventions={interventions}
-            token={token}
+    <ClientDashboard
+      user={user}
+      onLogout={handleLogout}
+      sites={sites}
+      interventions={interventions}
+      sitesLoading={sitesLoading}
+      sitesError={sitesError}
+      onRetrySites={() => loadSites(token)}
+      interventionsLoading={interventionsLoading}
+      interventionsError={interventionsError}
+      onRetryInterventions={() => loadInterventions(token)}
+      statistics={<ClientStatistics token={token} />}
+      reportForm={
+        !sitesLoading && !sitesError ? (
+          <InterventionForm
+            sites={sites}
+            onSubmit={handleCreateIntervention}
+            loading={interventionLoading}
+            error={interventionError}
+            success={success}
           />
-        )}
-      </section>
-    </ClientDashboard>
+        ) : null
+      }
+      interventionList={
+        <InterventionList interventions={interventions} token={token} />
+      }
+    />
   );
 }
 

@@ -52,10 +52,11 @@ async function stubExternalMapTiles(page) {
 test("client statistics filter by period and sector without losing inactive history", async ({
   page,
 }) => {
+  await signIn(page, process.env.QA_CLIENT_EMAIL);
   const statisticsResponsePromise = page.waitForResponse((response) =>
     isApiResponse(response, "/interventions/statistics", "GET")
   );
-  await signIn(page, process.env.QA_CLIENT_EMAIL);
+  await page.getByRole("button", { name: "Statistiques", exact: true }).click();
   const statisticsResponse = await statisticsResponsePromise;
   expect(statisticsResponse.status()).toBe(200);
 
@@ -143,6 +144,7 @@ test("client statistics show loading, retryable errors, and empty results", asyn
   });
 
   await signIn(page, process.env.QA_CLIENT_EMAIL);
+  await page.getByRole("button", { name: "Statistiques", exact: true }).click();
   await expect.poll(() => requestCount).toBeGreaterThan(0);
   await expect(page.locator(".statistics-loading")).toBeVisible();
   releasePendingRequests.splice(0).forEach((release) => release());
@@ -170,11 +172,12 @@ test("client creates a report, adds a note, and cannot access another client's r
 
   expect(loginResponse.status()).toBe(200);
   const clientToken = (await loginResponse.json()).data.token;
-  await expect(page.getByText("Espace client", { exact: true })).toBeVisible();
+  await expect(page.getByText("Espace Client", { exact: true })).toBeVisible();
   await expect(
     page.getByText(process.env.QA_STATS_COMPLETED_30_TITLE, { exact: true })
   ).toBeVisible();
 
+  await page.getByRole("button", { name: "Nouveau signalement" }).click();
   await page.locator("#site").selectOption({
     label: process.env.QA_CLIENT_SITE_LABEL,
   });
@@ -411,7 +414,7 @@ test("granted geolocation renders the map marker and nearby results", async ({
     await expect(geoPage.locator(".leaflet-container")).toBeVisible();
     await expect(
       geoPage.locator(
-        '.leaflet-overlay-pane path.leaflet-interactive[stroke="#155eef"]'
+        '.leaflet-overlay-pane path.leaflet-interactive[stroke="#137b80"]'
       )
     ).toHaveCount(1);
     await expect(geoPage.getByText("Ma position", { exact: true })).toBeVisible();
