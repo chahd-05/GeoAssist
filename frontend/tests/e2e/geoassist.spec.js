@@ -49,6 +49,115 @@ async function stubExternalMapTiles(page) {
   );
 }
 
+test("client statistics filter by period and sector without losing inactive history", async ({
+  page,
+}) => {
+  const statisticsResponsePromise = page.waitForResponse((response) =>
+    isApiResponse(response, "/interventions/statistics", "GET")
+  );
+  await signIn(page, process.env.QA_CLIENT_EMAIL);
+  const statisticsResponse = await statisticsResponsePromise;
+  expect(statisticsResponse.status()).toBe(200);
+
+  await page.getByLabel("Du").fill(process.env.QA_STATS_CURRENT_DATE);
+  await page.getByLabel("Au").fill(process.env.QA_STATS_CURRENT_DATE);
+  const summaryMetrics = page.locator(".statistics-summary .statistics-metric");
+  await expect(summaryMetrics.nth(0)).toContainText("3");
+  await expect(summaryMetrics.nth(1)).toContainText("2");
+  await expect(summaryMetrics.nth(2)).toContainText("60 min");
+
+  const activeSectorRow = page
+    .locator(".statistics-sector")
+    .filter({ hasText: "GV-41 isolated E2E sector" });
+  await expect(activeSectorRow).toContainText("3");
+  await expect(activeSectorRow).toContainText("60 min");
+
+  await page.getByLabel("Du").fill(process.env.QA_STATS_HISTORICAL_DATE);
+  await expect(summaryMetrics.nth(0)).toContainText("4");
+  await page.getByLabel("Au").fill(process.env.QA_STATS_HISTORICAL_DATE);
+  await page
+    .getByLabel("Secteur")
+    .selectOption(process.env.QA_STATS_INACTIVE_SECTOR_ID);
+
+  await expect(summaryMetrics.nth(0)).toContainText("1");
+  await expect(summaryMetrics.nth(1)).toContainText("0");
+  await expect(summaryMetrics.nth(2)).toContainText("Non applicable");
+
+  const inactiveSectorRow = page
+    .locator(".statistics-sector")
+    .filter({ hasText: "GV-41 historical inactive sector" });
+  await expect(inactiveSectorRow).toContainText("Inactif");
+  await expect(inactiveSectorRow).toContainText("Non applicable");
+});
+
+test("client statistics show loading, retryable errors, and empty results", async ({
+  page,
+}) => {
+  let requestCount = 0;
+  let serveSuccessfulResponse = false;
+  const releasePendingRequests = [];
+
+  await page.route(/\/interventions\/statistics/, async (route) => {
+    if (route.request().method() !== "GET") {
+      await route.continue();
+      return;
+    }
+
+    requestCount += 1;
+
+    if (!serveSuccessfulResponse) {
+      await new Promise((resolve) => {
+        releasePendingRequests.push(resolve);
+      });
+      await route.fulfill({
+        status: 503,
+        contentType: "application/json",
+        body: JSON.stringify({
+          success: false,
+          message: "Statistics service temporarily unavailable.",
+        }),
+      });
+      return;
+    }
+
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        success: true,
+        data: {
+          period: {
+            startDate: process.env.QA_STATS_CURRENT_DATE,
+            endDate: process.env.QA_STATS_CURRENT_DATE,
+          },
+          summary: {
+            totalInterventions: 0,
+            completedInterventions: 0,
+            averageResolutionTime: null,
+          },
+          sectors: [],
+          availableSectors: [],
+        },
+      }),
+    });
+  });
+
+  await signIn(page, process.env.QA_CLIENT_EMAIL);
+  await expect.poll(() => requestCount).toBeGreaterThan(0);
+  await expect(page.locator(".statistics-loading")).toBeVisible();
+  releasePendingRequests.splice(0).forEach((release) => release());
+
+  await expect(page.locator(".statistics-error")).toContainText(
+    "Statistics service temporarily unavailable."
+  );
+  serveSuccessfulResponse = true;
+  await page
+    .locator(".statistics-error")
+    .getByRole("button", { name: "Réessayer" })
+    .click();
+  await expect(page.locator(".statistics-empty")).toBeVisible();
+});
+
 test("client creates a report, adds a note, and cannot access another client's report", async ({
   page,
   request,
@@ -63,7 +172,7 @@ test("client creates a report, adds a note, and cannot access another client's r
   const clientToken = (await loginResponse.json()).data.token;
   await expect(page.getByText("Espace client", { exact: true })).toBeVisible();
   await expect(
-    page.getByText("Vous n'avez aucun signalement pour le moment.")
+    page.getByText(process.env.QA_STATS_COMPLETED_30_TITLE, { exact: true })
   ).toBeVisible();
 
   await page.locator("#site").selectOption({
