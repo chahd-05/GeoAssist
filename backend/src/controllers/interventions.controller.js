@@ -1,6 +1,214 @@
+const mongoose = require("mongoose");
 const Site = require("../models/Site");
 const Secteur = require("../models/Secteur");
 const Intervention = require("../models/Intervention");
+
+const isValidDateFilter = (value) => {
+    if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+        return false;
+    }
+
+    const date = new Date(`${value}T00:00:00.000Z`);
+    return (
+        Number.isFinite(date.getTime()) &&
+        date.toISOString().slice(0, 10) === value
+    );
+};
+
+const getMyInterventionStatistics = async (req, res, next) => {
+    try {
+        const { startDate, endDate, secteurId } = req.query;
+        const hasDateFilter = startDate !== undefined || endDate !== undefined;
+
+        if (
+            hasDateFilter &&
+            (!isValidDateFilter(startDate) || !isValidDateFilter(endDate))
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "startDate and endDate must be valid YYYY-MM-DD dates.",
+            });
+        }
+
+        if (hasDateFilter && startDate > endDate) {
+            return res.status(400).json({
+                success: false,
+                message: "startDate must be on or before endDate.",
+            });
+        }
+
+        if (
+            secteurId !== undefined &&
+            (typeof secteurId !== "string" ||
+                !/^[0-9a-fA-F]{24}$/.test(secteurId))
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "secteurId must be a valid sector ID.",
+            });
+        }
+
+        const filters = {};
+
+        if (hasDateFilter) {
+            const endExclusive = new Date(`${endDate}T00:00:00.000Z`);
+            endExclusive.setUTCDate(endExclusive.getUTCDate() + 1);
+            filters.createdAt = {
+                $gte: new Date(`${startDate}T00:00:00.000Z`),
+                $lt: endExclusive,
+            };
+        }
+
+        if (secteurId !== undefined) {
+            filters.secteurId = new mongoose.Types.ObjectId(secteurId);
+        }
+
+        const hasResolutionDates = {
+            $and: [
+                { $eq: ["$status", "TERMINEE"] },
+                { $eq: [{ $type: "$createdAt" }, "date"] },
+                { $eq: [{ $type: "$closedAt" }, "date"] },
+                { $gte: ["$closedAt", "$createdAt"] },
+            ],
+        };
+        const resolutionMinutes = {
+            $divide: [
+                { $subtract: ["$closedAt", "$createdAt"] },
+                60_000,
+            ],
+        };
+        const groupStatistics = (groupBy) => ({
+            $group: {
+                _id: groupBy,
+                totalInterventions: { $sum: 1 },
+                completedInterventions: {
+                    $sum: {
+                        $cond: [{ $eq: ["$status", "TERMINEE"] }, 1, 0],
+                    },
+                },
+                resolutionDurationTotal: {
+                    $sum: {
+                        $cond: [hasResolutionDates, resolutionMinutes, 0],
+                    },
+                },
+                resolutionDurationCount: {
+                    $sum: {
+                        $cond: [hasResolutionDates, 1, 0],
+                    },
+                },
+            },
+        });
+        const averageResolutionTime = {
+            $cond: [
+                { $gt: ["$resolutionDurationCount", 0] },
+                {
+                    $divide: [
+                        "$resolutionDurationTotal",
+                        "$resolutionDurationCount",
+                    ],
+                },
+                null,
+            ],
+        };
+
+        const [statistics] = await Intervention.aggregate([
+            { $match: { clientId: req.user._id } },
+            {
+                $facet: {
+                    sectors: [
+                        { $match: filters },
+                        groupStatistics("$secteurId"),
+                        {
+                            $lookup: {
+                                from: Secteur.collection.name,
+                                localField: "_id",
+                                foreignField: "_id",
+                                as: "secteur",
+                            },
+                        },
+                        {
+                            $unwind: {
+                                path: "$secteur",
+                                preserveNullAndEmptyArrays: true,
+                            },
+                        },
+                        {
+                            $project: {
+                                _id: 0,
+                                secteurId: "$_id",
+                                secteurCode: "$secteur.code",
+                                secteurLabel: "$secteur.label",
+                                secteurIsActive: "$secteur.isActive",
+                                totalInterventions: 1,
+                                completedInterventions: 1,
+                                averageResolutionTime,
+                            },
+                        },
+                        { $sort: { secteurLabel: 1 } },
+                    ],
+                    summary: [
+                        { $match: filters },
+                        groupStatistics(null),
+                        {
+                            $project: {
+                                _id: 0,
+                                totalInterventions: 1,
+                                completedInterventions: 1,
+                                averageResolutionTime,
+                            },
+                        },
+                    ],
+                    availableSectors: [
+                        { $group: { _id: "$secteurId" } },
+                        {
+                            $lookup: {
+                                from: Secteur.collection.name,
+                                localField: "_id",
+                                foreignField: "_id",
+                                as: "secteur",
+                            },
+                        },
+                        {
+                            $unwind: {
+                                path: "$secteur",
+                                preserveNullAndEmptyArrays: true,
+                            },
+                        },
+                        {
+                            $project: {
+                                _id: 0,
+                                secteurId: "$_id",
+                                code: "$secteur.code",
+                                label: "$secteur.label",
+                                isActive: "$secteur.isActive",
+                            },
+                        },
+                        { $sort: { label: 1 } },
+                    ],
+                },
+            },
+        ]);
+
+        return res.status(200).json({
+            success: true,
+            data: {
+                period: {
+                    startDate: hasDateFilter ? startDate : null,
+                    endDate: hasDateFilter ? endDate : null,
+                },
+                summary: statistics.summary[0] || {
+                    totalInterventions: 0,
+                    completedInterventions: 0,
+                    averageResolutionTime: null,
+                },
+                sectors: statistics.sectors,
+                availableSectors: statistics.availableSectors,
+            },
+        });
+    } catch (error) {
+        next(error);
+    }
+};
 
 const createIntervention = async (req, res, next) => {
     try {
@@ -324,6 +532,7 @@ const addInterventionNote = async (req, res, next) => {
 };
 
 module.exports = {
+    getMyInterventionStatistics,
     createIntervention,
     getMyInterventions,
     startIntervention,
