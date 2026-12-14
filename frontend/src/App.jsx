@@ -1,6 +1,7 @@
 import { useState } from "react";
 import LoginForm from "./features/auth/LoginForm";
 import ClientDashboard from "./features/client/ClientDashboard";
+import ClientStatistics from "./features/client/ClientStatistics";
 import TechnicianDashboard from "./features/technician/TechnicianDashboard";
 import InterventionForm from "./features/interventions/InterventionForm";
 import InterventionList from "./features/interventions/InterventionList";
@@ -138,6 +139,8 @@ function App() {
 
   return (
     <ClientDashboard user={user} onLogout={handleLogout}>
+      <ClientStatistics token={token} />
+
       {sitesLoading && <p>Chargement des sites...</p>}
 
       {sitesError && (
