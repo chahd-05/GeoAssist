@@ -105,6 +105,17 @@ test("authentication, authorization, and invalid requests return expected status
   const unauthenticated = await apiRequest("/interventions");
   assert.equal(unauthenticated.status, 401);
 
+  const unauthenticatedStatistics = await apiRequest(
+    "/interventions/statistics"
+  );
+  assert.equal(unauthenticatedStatistics.status, 401);
+
+  const technicianStatistics = await apiRequest(
+    "/interventions/statistics",
+    { token: tokens.raceA }
+  );
+  assert.equal(technicianStatistics.status, 403);
+
   const clientTechnicianRoute = await apiRequest(
     "/technicians/me/nearby-interventions?radiusKm=5",
     { token: tokens.client }
@@ -140,6 +151,126 @@ test("authentication, authorization, and invalid requests return expected status
     { method: "PATCH", token: tokens.raceA }
   );
   assert.equal(unknownId.status, 404);
+});
+
+test("client statistics include only owned records and apply period/sector filters", async () => {
+  const currentDate = process.env.QA_STATS_CURRENT_DATE;
+  const historicalDate = process.env.QA_STATS_HISTORICAL_DATE;
+  const activeSectorId = process.env.QA_STATS_ACTIVE_SECTOR_ID;
+  const inactiveSectorId = process.env.QA_STATS_INACTIVE_SECTOR_ID;
+  const currentPeriod =
+    `/interventions/statistics?startDate=${currentDate}&endDate=${currentDate}`;
+
+  const current = await apiRequest(currentPeriod, { token: tokens.client });
+  assert.equal(current.status, 200);
+  assert.deepEqual(current.body.data.summary, {
+    totalInterventions: 3,
+    completedInterventions: 2,
+    averageResolutionTime: 60,
+  });
+  assert.equal(current.body.data.sectors.length, 1);
+  assert.equal(
+    current.body.data.sectors[0].secteurId,
+    activeSectorId
+  );
+  assert.equal(current.body.data.sectors[0].secteurIsActive, true);
+
+  const allSectors = await apiRequest(
+    `/interventions/statistics?startDate=${historicalDate}&endDate=${currentDate}`,
+    { token: tokens.client }
+  );
+  assert.equal(allSectors.status, 200);
+  assert.deepEqual(allSectors.body.data.summary, {
+    totalInterventions: 4,
+    completedInterventions: 2,
+    averageResolutionTime: 60,
+  });
+  assert.equal(allSectors.body.data.sectors.length, 2);
+
+  const inactiveHistory = await apiRequest(
+    `/interventions/statistics?startDate=${historicalDate}&endDate=${historicalDate}&secteurId=${inactiveSectorId}`,
+    { token: tokens.client }
+  );
+  assert.equal(inactiveHistory.status, 200);
+  assert.deepEqual(inactiveHistory.body.data.summary, {
+    totalInterventions: 1,
+    completedInterventions: 0,
+    averageResolutionTime: null,
+  });
+  assert.equal(inactiveHistory.body.data.sectors[0].secteurIsActive, false);
+  assert.equal(
+    inactiveHistory.body.data.sectors[0].averageResolutionTime,
+    null
+  );
+
+  const activeSectorOnly = await apiRequest(
+    `${currentPeriod}&secteurId=${activeSectorId}`,
+    { token: tokens.client }
+  );
+  assert.equal(activeSectorOnly.status, 200);
+  assert.equal(activeSectorOnly.body.data.summary.totalInterventions, 3);
+
+  const inactiveSectorOutsidePeriod = await apiRequest(
+    `${currentPeriod}&secteurId=${inactiveSectorId}`,
+    { token: tokens.client }
+  );
+  assert.equal(inactiveSectorOutsidePeriod.status, 200);
+  assert.equal(
+    inactiveSectorOutsidePeriod.body.data.summary.totalInterventions,
+    0
+  );
+  assert.ok(
+    inactiveSectorOutsidePeriod.body.data.availableSectors.some(
+      (sector) =>
+        sector.secteurId === inactiveSectorId && sector.isActive === false
+    )
+  );
+
+  const otherClient = await User.findOne({
+    email: process.env.QA_OTHER_CLIENT_EMAIL,
+  }).select("_id");
+  const otherClientOwnStatistics = await apiRequest(currentPeriod, {
+    token: tokens.otherClient,
+  });
+  assert.equal(otherClientOwnStatistics.status, 200);
+  assert.equal(
+    otherClientOwnStatistics.body.data.summary.totalInterventions,
+    1
+  );
+
+  const clientIdSpoof = await apiRequest(
+    `${currentPeriod}&clientId=${otherClient._id}`,
+    { token: tokens.client }
+  );
+  assert.equal(clientIdSpoof.status, 200);
+  assert.equal(clientIdSpoof.body.data.summary.totalInterventions, 3);
+  assert.deepEqual(
+    clientIdSpoof.body.data.sectors.map((sector) => sector.secteurId),
+    [activeSectorId]
+  );
+
+  const emptyPeriod = await apiRequest(
+    "/interventions/statistics?startDate=2099-01-01&endDate=2099-01-31",
+    { token: tokens.client }
+  );
+  assert.equal(emptyPeriod.status, 200);
+  assert.deepEqual(emptyPeriod.body.data.summary, {
+    totalInterventions: 0,
+    completedInterventions: 0,
+    averageResolutionTime: null,
+  });
+  assert.deepEqual(emptyPeriod.body.data.sectors, []);
+
+  const invalidFilters = [
+    "/interventions/statistics?startDate=2025-01-15",
+    "/interventions/statistics?startDate=2025-02-30&endDate=2025-03-01",
+    "/interventions/statistics?startDate=2025-01-16&endDate=2025-01-15",
+    `${currentPeriod}&secteurId=not-a-sector-id`,
+  ];
+  for (const route of invalidFilters) {
+    const invalidResponse = await apiRequest(route, { token: tokens.client });
+    assert.equal(invalidResponse.status, 400);
+  }
 });
 
 test("nearby search sorts within-radius results and rejects active technicians", async () => {
