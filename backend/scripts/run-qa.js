@@ -22,6 +22,8 @@ const BACKEND_ROOT = path.resolve(__dirname, "..");
 const FRONTEND_ROOT = path.join(REPOSITORY_ROOT, "frontend");
 const DATABASE_PREFIX = "geoassist_gv41_e2e_";
 const MARKER_COLLECTION = "_gv41_test_runs";
+const STATISTICS_CURRENT_DATE = "2025-01-15";
+const STATISTICS_HISTORICAL_DATE = "2024-12-15";
 const mode = process.argv[2] || "all";
 
 const delay = (milliseconds) =>
@@ -116,10 +118,12 @@ function makeIntervention({
   siteId,
   secteurId,
   coordinates,
+  createdAt: fixtureCreatedAt,
+  closedAt: fixtureClosedAt,
   status = "A_PRENDRE_EN_CHARGE",
   technicianId = null,
 }) {
-  const createdAt = new Date(Date.now() - 4000);
+  const createdAt = fixtureCreatedAt || new Date(Date.now() - 4000);
   const statusHistory = [
     {
       status: "A_PRENDRE_EN_CHARGE",
@@ -161,11 +165,16 @@ function makeIntervention({
     location: point(coordinates[0], coordinates[1]),
     status,
     technicianId,
+    createdAt,
+    updatedAt: createdAt,
     ...(status === "AFFECTEE" || status === "EN_COURS"
       ? { activeTechnicianId: technicianId }
       : {}),
     ...(status === "TERMINEE"
-      ? { closedAt: new Date(createdAt.getTime() + 3000) }
+      ? {
+          closedAt:
+            fixtureClosedAt || new Date(createdAt.getTime() + 3000),
+        }
       : {}),
     statusHistory,
     notes: [],
@@ -271,6 +280,11 @@ async function createFixtures(runId, password) {
     label: "GV-41 isolated E2E sector",
     isActive: true,
   });
+  const inactiveSecteur = await Secteur.create({
+    code: `GV41H${suffix}`,
+    label: "GV-41 historical inactive sector",
+    isActive: false,
+  });
 
   const [
     clientSite,
@@ -279,6 +293,7 @@ async function createFixtures(runId, password) {
     raceSite,
     lifecycleSite,
     activeSite,
+    inactiveClientSite,
   ] = await Site.create([
     {
       name: "E2E Client Site",
@@ -322,6 +337,13 @@ async function createFixtures(runId, password) {
       clientId: otherClient._id,
       secteurId: secteur._id,
     },
+    {
+      name: "E2E Historical Site",
+      address: "Isolated historical statistics site",
+      location: point(51, 51),
+      clientId: client._id,
+      secteurId: inactiveSecteur._id,
+    },
   ]);
 
   const fixtureTitles = {
@@ -334,6 +356,10 @@ async function createFixtures(runId, password) {
     lifecycleNext: "E2E LIFECYCLE NEXT",
     activeTarget: "E2E ACTIVE TARGET",
     closedTarget: "E2E CLOSED TARGET",
+    statisticsCompleted30: "E2E STATISTICS COMPLETED 30",
+    statisticsCompleted90: "E2E STATISTICS COMPLETED 90",
+    statisticsOpen: "E2E STATISTICS OPEN",
+    statisticsInactiveOpen: "E2E STATISTICS INACTIVE OPEN",
   };
 
   await Intervention.create([
@@ -408,6 +434,65 @@ async function createFixtures(runId, password) {
     }),
   ]);
 
+  const statisticsFixtures = [
+    {
+      title: fixtureTitles.statisticsCompleted30,
+      siteId: clientSite._id,
+      secteurId: secteur._id,
+      createdAt: new Date(`${STATISTICS_CURRENT_DATE}T08:00:00.000Z`),
+      closedAt: new Date(`${STATISTICS_CURRENT_DATE}T08:30:00.000Z`),
+      status: "TERMINEE",
+      technicianId: lifecycleTechnician._id,
+    },
+    {
+      title: fixtureTitles.statisticsCompleted90,
+      siteId: clientSite._id,
+      secteurId: secteur._id,
+      createdAt: new Date(`${STATISTICS_CURRENT_DATE}T09:00:00.000Z`),
+      closedAt: new Date(`${STATISTICS_CURRENT_DATE}T10:30:00.000Z`),
+      status: "TERMINEE",
+      technicianId: lifecycleTechnician._id,
+    },
+    {
+      title: fixtureTitles.statisticsOpen,
+      siteId: clientSite._id,
+      secteurId: secteur._id,
+      createdAt: new Date(`${STATISTICS_CURRENT_DATE}T11:00:00.000Z`),
+      status: "A_PRENDRE_EN_CHARGE",
+    },
+    {
+      title: fixtureTitles.statisticsInactiveOpen,
+      siteId: inactiveClientSite._id,
+      secteurId: inactiveSecteur._id,
+      createdAt: new Date(`${STATISTICS_HISTORICAL_DATE}T12:00:00.000Z`),
+      status: "A_PRENDRE_EN_CHARGE",
+    },
+  ];
+  await Intervention.collection.insertMany(
+    [
+      ...statisticsFixtures.map((fixture) =>
+        makeIntervention({
+          ...fixture,
+          clientId: client._id,
+          coordinates: fixture.secteurId.equals(inactiveSecteur._id)
+            ? [51, 51]
+            : [50, 50],
+        })
+      ),
+      makeIntervention({
+        title: "E2E STATISTICS OTHER CLIENT",
+        clientId: otherClient._id,
+        siteId: otherClientNearSite._id,
+        secteurId: secteur._id,
+        coordinates: [0.01, 0.01],
+        createdAt: new Date(`${STATISTICS_CURRENT_DATE}T12:00:00.000Z`),
+        closedAt: new Date(`${STATISTICS_CURRENT_DATE}T13:00:00.000Z`),
+        status: "TERMINEE",
+        technicianId: lifecycleTechnician._id,
+      }),
+    ]
+  );
+
   return {
     clientEmail: client.email,
     otherClientEmail: otherClient.email,
@@ -418,6 +503,8 @@ async function createFixtures(runId, password) {
     lifecycleTechnicianEmail: lifecycleTechnician.email,
     activeTechnicianEmail: activeTechnician.email,
     clientSiteLabel: `${clientSite.name} — ${clientSite.address}`,
+    statisticsActiveSectorId: secteur._id.toString(),
+    statisticsInactiveSectorId: inactiveSecteur._id.toString(),
     fixtureTitles,
   };
 }
@@ -675,6 +762,12 @@ async function run() {
       QA_LIFECYCLE_TECH_EMAIL: fixtures.lifecycleTechnicianEmail,
       QA_ACTIVE_TECH_EMAIL: fixtures.activeTechnicianEmail,
       QA_CLIENT_SITE_LABEL: fixtures.clientSiteLabel,
+      QA_STATS_CURRENT_DATE: STATISTICS_CURRENT_DATE,
+      QA_STATS_HISTORICAL_DATE: STATISTICS_HISTORICAL_DATE,
+      QA_STATS_ACTIVE_SECTOR_ID: fixtures.statisticsActiveSectorId,
+      QA_STATS_INACTIVE_SECTOR_ID: fixtures.statisticsInactiveSectorId,
+      QA_STATS_COMPLETED_30_TITLE:
+        fixtures.fixtureTitles.statisticsCompleted30,
       QA_GEO_NEAR_TITLE: fixtures.fixtureTitles.geoNear,
       QA_GEO_FAR_TITLE: fixtures.fixtureTitles.geoFar,
       QA_GEO_LIFECYCLE_TITLE: fixtures.fixtureTitles.geoLifecycle,
